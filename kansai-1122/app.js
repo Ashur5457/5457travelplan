@@ -18,7 +18,6 @@ const days = [
   },
   {
     date:'2026-11-23', tab:'11/23 一・祝', title:'大阪 → 南禪寺・永觀堂 → 炸串',
-    pins:[['蹴上駅',35.0076,135.7906],['永観堂',35.0140,135.7950],['南禅寺 三門',35.0115,135.7927],['京都駅',34.9846,135.7584],['東寺',34.9806,135.7477]],
     note:'國定假日＋紅葉高峰，人潮最多的一天。下午只走東山北側一區，不跨區。',
     events:[
       ['07:32','08:15','なんばOCAT → 新大阪 寄放行李','OCAT = Osaka City Air Terminal。御堂筋線 なんば → 新大阪（直達約 15 分），到東横INN 新大阪中央口本館寄放行李。','hotel','東横INN 新大阪中央口本館'],
@@ -41,7 +40,6 @@ const days = [
   },
   {
     date:'2026-11-24', tab:'11/24 二', title:'東福寺早場 → 新幹線 → 橫濱',
-    pins:[['京都駅',34.9846,135.7584],['東福寺駅',34.9811,135.7701],['東福寺',34.9772,135.7746],['今熊野観音寺',34.9798,135.7811],['泉涌寺',34.9780,135.7802],['泉涌寺道 公車站',34.9829,135.7738],['京都駅',34.9846,135.7584]],
     note:'連休後平日早上人最少。小紅書 11/22 網友說東福寺約三、四成紅，預測高峰 11/29 前後 → 11/24 會是紅黃綠漸層，不是全紅。',
     events:[
       ['06:40','06:55','退房 → 新大阪站','東横INN 免費早餐 6:30 開始可拿了就走。','hotel','新大阪駅'],
@@ -53,7 +51,7 @@ const days = [
       ['09:30','10:00','步行 → 今熊野観音寺','走路約 15 分，上坡。','free','今熊野観音寺'],
       ['10:00','10:30','今熊野観音寺（いまくまのかんのんじ）','小紅書 11/22：已見頃，人少。','sight','今熊野観音寺'],
       ['10:30','11:30','泉涌寺（せんにゅうじ）','伽藍 500 円＋御座所庭園 500 円（紅葉看這裡）。網友：很偏僻、非常清靜。','sight','泉涌寺'],
-      ['11:30','11:55','泉涌寺道 → 京都站（公車）','下坡走到「泉涌寺道」公車站，市公車 208 號往京都駅前約 10 分，230 円。平日約每 30 分一班。','bus','泉涌寺道 バス停'],
+      ['11:30','11:55','泉涌寺道 → 京都站（公車）','下坡走到「泉涌寺道」公車站，市公車 208 號往京都駅前約 10 分，230 円。平日約每 30 分一班。','bus','京都駅'],
       ['11:55','13:15','午餐・取行李','想再吃炸串：串かつだるま 京都ポルタ店（京都站地下街 Porta，觸控面板點餐、18 席吧台，11:00–22:30）。','meal','串かつだるま 京都ポルタ店'],
       ['13:30','15:20','のぞみ 京都 → 新横浜','普通車指定席 13,500 円（自由席 12,650 円），約 1 小時 49 分。最晚 14:00 出發。','train','新横浜駅','需購票'],
       ['15:20','16:00','新横浜 → みなとみらい','JR 横浜線 → 横浜 → みなとみらい線 → みなとみらい站，走路約 5 分。','train','みなとみらい駅'],
@@ -61,6 +59,19 @@ const days = [
     ]
   }
 ];
+
+/* Coordinates per mapQuery string (draw only; navigation links use the name).
+ * A place missing here still gets its buttons, just no pin. */
+const places = {
+  '東横INN 新大阪中央口本館':[34.7313,135.4993], 'なんば駅':[34.6666,135.5011], '道頓堀':[34.6687,135.5013],
+  '蹴上駅':[35.0076,135.7906], '永観堂 京都':[35.0140,135.7950], '南禅寺 京都':[35.0115,135.7927], '南禅寺 三門':[35.0115,135.7927],
+  '京都駅':[34.9846,135.7584], '京都駅 コインロッカー':[34.9846,135.7584], '東寺 京都':[34.9806,135.7477],
+  '新大阪駅':[34.7334,135.5001], '串かつだるま アルデ新大阪店':[34.7337,135.5004],
+  '東福寺駅':[34.9811,135.7701], '東福寺 京都':[34.9772,135.7746], '東福寺 通天橋':[34.9765,135.7745],
+  '今熊野観音寺':[34.9798,135.7811], '泉涌寺':[34.9780,135.7802],
+  '串かつだるま 京都ポルタ店':[34.9858,135.7590], '新横浜駅':[35.5076,139.6175],
+  'みなとみらい駅':[35.4577,139.6326], 'パシフィコ横浜ノース':[35.4594,139.6379]
+};
 
 const checklist = [
   ['預約 11/24 東福寺「朝の貸切拝観」','EX旅先予約，1,800 円，名額有限'],
@@ -72,7 +83,14 @@ const checklist = [
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const mapUrl = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+const GM = 'https://www.google.com/maps/';
+const mapUrl = q => GM + 'search/?api=1&query=' + encodeURIComponent(q);
+/* No origin => Google Maps starts from the phone's current location. */
+const dirUrl = (to, from, mode) => GM + 'dir/?api=1' + (from ? '&origin=' + encodeURIComponent(from) : '') +
+  '&destination=' + encodeURIComponent(to) + '&travelmode=' + mode;
+/* Two names for one spot (e.g. 南禅寺 京都 / 南禅寺 三門) count as the same place. */
+const same = (a, b) => a === b || (!!places[a] && String(places[a]) === String(places[b]));
+const link = (href, text, cls = 'map') => `<a class="${cls}" href="${href}" target="_blank" rel="noopener">${text}</a>`;
 
 /* Current Tokyo time as "YYYY-MM-DD HH:MM" for string comparison. */
 function tokyoNow() {
@@ -81,52 +99,134 @@ function tokyoNow() {
   return `${p.year}-${p.month}-${p.day} ${p.hour === '24' ? '00' : p.hour}:${p.minute}`;
 }
 
+/* One pass over the day: previous place for each event, and numbered stops
+ * (events with coordinates; a repeat of the same place in a row is one stop). */
+function legs(d) {
+  let prev = null, n = 0;
+  return d.events.map(e => {
+    const place = e[5], leg = {prev, no:0};
+    if (place && places[place] && !same(place, prev)) leg.no = ++n;
+    if (place) prev = place;
+    return leg;
+  });
+}
+
 function renderTabs(active) {
   $('#tabs').innerHTML = days.map((d, i) =>
     `<button type="button" role="tab" aria-selected="${i === active}" data-i="${i}">${esc(d.tab)}</button>`).join('');
   $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => show(Number(b.dataset.i)));
 }
 
-function renderEvent(d, e, now) {
+function renderEvent(d, e, leg, now) {
   const [from, to, title, desc, kind, place, flag] = e;
   const isNow = now >= `${d.date} ${from}` && now < `${d.date} ${to}`;
-  return `<li class="ev k-${esc(kind)}${isNow ? ' now' : ''}">
-    <div class="ev-time"><b>${esc(from)}</b><span>${esc(to)}</span></div>
+  const nav = place && leg.prev && !same(place, leg.prev)
+    ? link(dirUrl(place, leg.prev, legMode(kind, leg.prev, place)), '🧭 上一站 → 這站', 'map alt') : '';
+  return `<li class="ev k-${esc(kind)}${isNow ? ' now' : ''}"${leg.no ? ` data-stop="${leg.no}"` : ''}>
+    <div class="ev-time"><b>${esc(from)}</b><span>${esc(to)}</span>
+      ${leg.no ? `<button type="button" class="stop" data-stop="${leg.no}" aria-label="在地圖上看第 ${leg.no} 站">${leg.no}</button>` : ''}</div>
     <div class="ev-body">
       <div class="ev-head"><h3>${esc(title)}</h3><span class="tag">${esc(kindLabel[kind] || '')}</span></div>
       <p>${esc(desc)}</p>
       ${flag ? `<p class="flag">⚠ ${esc(flag)}</p>` : ''}
-      ${place ? `<a class="map" href="${mapUrl(place)}" target="_blank" rel="noopener">📍 地圖</a>` : ''}
+      ${place ? `<div class="btns">${link(mapUrl(place), '📍 Google Maps')}${nav}</div>` : ''}
     </div>
   </li>`;
 }
 
+/* Next event with a place: the one running now or the next to start; before the day, its first. */
+function nextPlace(d, now) {
+  const e = d.events.find(e => e[5] && now < `${d.date} ${e[1]}`);
+  return e ? e[5] : null;
+}
+
 function show(i) {
-  const d = days[i], now = tokyoNow();
+  const d = days[i], now = tokyoNow(), ls = legs(d);
+  const hasMap = ls.some(l => l.no), next = nextPlace(d, now);
   renderTabs(i);
   $('#day').innerHTML = `<h2>${esc(d.title)}</h2><p class="day-note">${esc(d.note)}</p>
-    ${d.pins ? '<div id="map" class="map-box" aria-label="當日京都地圖"></div><p class="muted">圖釘數字＝當日順序；點圖釘可開 Google Maps。</p>' : ''}
-    <ol class="timeline">${d.events.map(e => renderEvent(d, e, now)).join('')}</ol>`;
-  if (d.pins) renderMap(d.pins);
+    ${next ? `<p class="go">${link(dirUrl(next, null, 'transit'), `🧭 從我現在位置 → ${esc(next)}`, 'map go-btn')}</p>` : ''}
+    ${hasMap ? '<div id="areas" class="areas"></div><div id="map" class="map-box" aria-label="當日地圖"></div><p class="muted">圖釘數字＝當日順序；點圖釘跳到該行程，點行程左邊的數字回到地圖。</p>' : ''}
+    <ol class="timeline">${d.events.map((e, j) => renderEvent(d, e, ls[j], now)).join('')}</ol>`;
+  if (hasMap) renderMap(d, ls);
+  $('#day').querySelectorAll('button.stop').forEach(b => b.onclick = () => focusStop(Number(b.dataset.stop)));
   history.replaceState(null, '', '#day-' + (i + 1));
   $('#day').querySelector('.now')?.scrollIntoView({block:'center'});
 }
 
-/* Numbered pins + dashed route for one day. No-op if Leaflet failed to load. */
-let map = null;
-function renderMap(pins) {
+/* Pins come from the events themselves; one marker per place, labelled with every stop number there. */
+let map = null, markers = {};
+const kindColor = {sight:'#c96742', night:'#6b4f8f', train:'#2b5750', bus:'#2b5750', meal:'#d9a441', hotel:'#102e2b', event:'#1f5fa8', free:'#7a8a84'};
+
+function renderMap(d, ls) {
   if (!window.L) return;
   if (map) map.remove();
   map = L.map('map', {scrollWheelZoom:false});
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:18, attribution:'© OpenStreetMap'}).addTo(map);
-  const pts = pins.map(([, lat, lng]) => [lat, lng]);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
+  const stops = d.events.map((e, j) => ({e, no:ls[j].no})).filter(s => s.no);
+  const pts = stops.map(s => places[s.e[5]]);
   L.polyline(pts, {color:'#cb8058', weight:3, dashArray:'6 6'}).addTo(map);
-  pins.forEach(([name, lat, lng], i) => {
-    const icon = L.divIcon({className:'pin', html:`<span>${i + 1}</span>`, iconSize:[28, 28], iconAnchor:[14, 14]});
-    L.marker([lat, lng], {icon}).addTo(map)
-      .bindPopup(`<b>${i + 1}. ${esc(name)}</b><br><a href="${mapUrl(name + ' 京都')}" target="_blank" rel="noopener">Google Maps ↗</a>`);
+  const byPlace = {};
+  stops.forEach(s => (byPlace[places[s.e[5]]] ||= []).push(s));
+  markers = {};
+  Object.values(byPlace).forEach(ss => {
+    const place = ss[0].e[5], nos = ss.map(s => s.no), color = kindColor[ss[0].e[4]] || '#102e2b';
+    const icon = L.divIcon({className:'pin', html:`<span style="background:${color}">${nos.join('·')}</span>`, iconSize:null, iconAnchor:[14, 14]});
+    const m = L.marker(places[place], {icon}).addTo(map)
+      .bindPopup(`<b>${nos.join("·")}. ${esc(place)}</b><br>${link(mapUrl(place), 'Google Maps ↗', '')}`);
+    m.on('click', () => scrollToStop(nos[0]));
+    nos.forEach(n => markers[n] = m);
   });
-  map.fitBounds(pts, {padding:[24, 24]});
+  renderAreas(stops);
+}
+
+/* Train/bus legs ride; anything within 1.5 km, or marked free, walks. */
+function legMode(kind, from, to) {
+  if (kind === 'train' || kind === 'bus') return 'transit';
+  if (kind === 'free') return 'walking';
+  return places[from] && places[to] && km(places[from], places[to]) < 1.5 ? 'walking' : 'transit';
+}
+
+/* Split stops where consecutive ones are > 8 km apart (Osaka vs Kyoto), so each area is readable. */
+const km = ([a, b], [c, d]) => Math.hypot(a - c, (b - d) * Math.cos(a * Math.PI / 180)) * 111;
+function areas(stops) {
+  const out = [];
+  stops.forEach((s, i) => {
+    if (!i || km(places[stops[i - 1].e[5]], places[s.e[5]]) > 8) out.push([]);
+    out[out.length - 1].push(s);
+  });
+  return out;
+}
+
+function renderAreas(stops) {
+  const as = areas(stops), fit = a => map.fitBounds(a.map(s => places[s.e[5]]), {padding:[28, 28], maxZoom:16});
+  const big = as.reduce((m, a) => a.length > m.length ? a : m);
+  const bar = $('#areas');
+  bar.innerHTML = as.length < 2 ? '' : as.map((a, i) => {
+    const r = a.length > 1 ? `${a[0].no}–${a[a.length - 1].no}` : `${a[0].no}`;
+    return `<button type="button" data-a="${i}" aria-pressed="${a === big}">第 ${r} 站</button>`;
+  }).join('');
+  bar.querySelectorAll('button').forEach(b => b.onclick = () => {
+    bar.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    fit(as[b.dataset.a]);
+  });
+  fit(big);
+}
+
+function scrollToStop(no) {
+  const li = $(`#day li[data-stop="${no}"]`);
+  if (!li) return;
+  li.scrollIntoView({behavior:'smooth', block:'center'});
+  li.classList.add('flash');
+  setTimeout(() => li.classList.remove('flash'), 1200);
+}
+
+function focusStop(no) {
+  const m = markers[no];
+  if (!map || !m) return;
+  $('#map').scrollIntoView({behavior:'smooth', block:'center'});
+  map.setView(m.getLatLng(), 16);
+  m.openPopup();
 }
 
 function renderChecklist() {
