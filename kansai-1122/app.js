@@ -60,8 +60,8 @@ const days = [
   }
 ];
 
-/* Coordinates per mapQuery string (draw only; navigation links use the name).
- * A place missing here still gets its buttons, just no pin. */
+/* Coordinates per mapQuery string: decide walk vs ride and split the day into map segments.
+ * Links and the embedded map use the name. A place missing here still gets its buttons, just no map segment. */
 const places = {
   '東横INN 新大阪中央口本館':[34.7313,135.4993], 'なんば駅':[34.6666,135.5011], '道頓堀':[34.6687,135.5013],
   '蹴上駅':[35.0076,135.7906], '永観堂 京都':[35.0140,135.7950], '南禅寺 京都':[35.0115,135.7927], '南禅寺 三門':[35.0115,135.7927],
@@ -124,7 +124,7 @@ function renderEvent(d, e, leg, now) {
     ? link(dirUrl(place, leg.prev, legMode(kind, leg.prev, place)), '🧭 上一站 → 這站', 'map alt') : '';
   return `<li class="ev k-${esc(kind)}${isNow ? ' now' : ''}"${leg.no ? ` data-stop="${leg.no}"` : ''}>
     <div class="ev-time"><b>${esc(from)}</b><span>${esc(to)}</span>
-      ${leg.no ? `<button type="button" class="stop" data-stop="${leg.no}" aria-label="在地圖上看第 ${leg.no} 站">${leg.no}</button>` : ''}</div>
+      ${leg.no ? `<button type="button" class="stop" data-stop="${leg.no}" aria-label="在地圖上看第 ${leg.no} 站所在路段">${leg.no}</button>` : ''}</div>
     <div class="ev-body">
       <div class="ev-head"><h3>${esc(title)}</h3><span class="tag">${esc(kindLabel[kind] || '')}</span></div>
       <p>${esc(desc)}</p>
@@ -140,93 +140,88 @@ function nextPlace(d, now) {
   return e ? e[5] : null;
 }
 
-function show(i) {
-  const d = days[i], now = tokyoNow(), ls = legs(d);
-  const hasMap = ls.some(l => l.no), next = nextPlace(d, now);
-  renderTabs(i);
-  $('#day').innerHTML = `<h2>${esc(d.title)}</h2><p class="day-note">${esc(d.note)}</p>
-    ${next ? `<p class="go">${link(dirUrl(next, null, 'transit'), `🧭 從我現在位置 → ${esc(next)}`, 'map go-btn')}</p>` : ''}
-    ${hasMap ? '<div id="areas" class="areas"></div><div id="map" class="map-box" aria-label="當日地圖"></div><p class="muted">圖釘數字＝當日順序；點圖釘跳到該行程，點行程左邊的數字回到地圖。</p>' : ''}
-    <ol class="timeline">${d.events.map((e, j) => renderEvent(d, e, ls[j], now)).join('')}</ol>`;
-  if (hasMap) renderMap(d, ls);
-  $('#day').querySelectorAll('button.stop').forEach(b => b.onclick = () => focusStop(Number(b.dataset.stop)));
-  history.replaceState(null, '', '#day-' + (i + 1));
-  $('#day').querySelector('.now')?.scrollIntoView({block:'center'});
-}
-
-/* Pins come from the events themselves; one marker per place, labelled with every stop number there. */
-let map = null, markers = {};
-const kindColor = {sight:'#c96742', night:'#6b4f8f', train:'#2b5750', bus:'#2b5750', meal:'#d9a441', hotel:'#102e2b', event:'#1f5fa8', free:'#7a8a84'};
-
-function renderMap(d, ls) {
-  if (!window.L) return;
-  if (map) map.remove();
-  map = L.map('map', {scrollWheelZoom:false});
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
-  const stops = d.events.map((e, j) => ({e, no:ls[j].no})).filter(s => s.no);
-  const pts = stops.map(s => places[s.e[5]]);
-  L.polyline(pts, {color:'#cb8058', weight:3, dashArray:'6 6'}).addTo(map);
-  const byPlace = {};
-  stops.forEach(s => (byPlace[places[s.e[5]]] ||= []).push(s));
-  markers = {};
-  Object.values(byPlace).forEach(ss => {
-    const place = ss[0].e[5], nos = ss.map(s => s.no), color = kindColor[ss[0].e[4]] || '#102e2b';
-    const icon = L.divIcon({className:'pin', html:`<span style="background:${color}">${nos.join('·')}</span>`, iconSize:null, iconAnchor:[14, 14]});
-    const m = L.marker(places[place], {icon}).addTo(map)
-      .bindPopup(`<b>${nos.join("·")}. ${esc(place)}</b><br>${link(mapUrl(place), 'Google Maps ↗', '')}`);
-    m.on('click', () => scrollToStop(nos[0]));
-    nos.forEach(n => markers[n] = m);
-  });
-  renderAreas(stops);
-}
-
 /* Train/bus legs ride; anything within 1.5 km, or marked free, walks. */
+const km = ([a, b], [c, d]) => Math.hypot(a - c, (b - d) * Math.cos(a * Math.PI / 180)) * 111;
 function legMode(kind, from, to) {
   if (kind === 'train' || kind === 'bus') return 'transit';
   if (kind === 'free') return 'walking';
   return places[from] && places[to] && km(places[from], places[to]) < 1.5 ? 'walking' : 'transit';
 }
 
-/* Split stops where consecutive ones are > 8 km apart (Osaka vs Kyoto), so each area is readable. */
-const km = ([a, b], [c, d]) => Math.hypot(a - c, (b - d) * Math.cos(a * Math.PI / 180)) * 111;
-function areas(stops) {
+/* The day as Google Maps can draw it: runs of walked stops (one multi-stop walking route)
+ * joined by rides (one two-point transit route). Same rule as the per-card button. */
+function segments(d, ls) {
+  const stops = d.events.map((e, j) => ({place:e[5], kind:e[4], no:ls[j].no})).filter(s => s.no);
   const out = [];
-  stops.forEach((s, i) => {
-    if (!i || km(places[stops[i - 1].e[5]], places[s.e[5]]) > 8) out.push([]);
-    out[out.length - 1].push(s);
+  let walk = stops.slice(0, 1);
+  const flush = () => { if (walk.length > 1) out.push({mode:'walking', pts:walk}); };
+  stops.slice(1).forEach((s, i) => {
+    const prev = stops[i];
+    if (legMode(s.kind, prev.place, s.place) === 'walking') return walk.push(s);
+    flush();
+    out.push({mode:'transit', pts:[prev, s]});
+    walk = [s];
   });
+  flush();
   return out;
 }
 
-function renderAreas(stops) {
-  const as = areas(stops), fit = a => map.fitBounds(a.map(s => places[s.e[5]]), {padding:[28, 28], maxZoom:16});
-  const big = as.reduce((m, a) => a.length > m.length ? a : m);
-  const bar = $('#areas');
-  bar.innerHTML = as.length < 2 ? '' : as.map((a, i) => {
-    const r = a.length > 1 ? `${a[0].no}–${a[a.length - 1].no}` : `${a[0].no}`;
-    return `<button type="button" data-a="${i}" aria-pressed="${a === big}">第 ${r} 站</button>`;
-  }).join('');
-  bar.querySelectorAll('button').forEach(b => b.onclick = () => {
-    bar.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    fit(as[b.dataset.a]);
+const segLabel = g => (g.mode === 'walking' ? '🚶 ' : '🚃 ') +
+  (g.pts.length > 2 ? `${g.pts[0].no}–${g.pts.at(-1).no}` : `${g.pts[0].no}→${g.pts[1].no}`);
+/* Keyless legacy embed: saddr/daddr with "+to:" stops; dirflg w = walk, r = transit. */
+const embedUrl = g => 'https://www.google.com/maps?saddr=' + encodeURIComponent(g.pts[0].place) +
+  '&daddr=' + g.pts.slice(1).map(p => encodeURIComponent(p.place)).join('+to:') +
+  '&dirflg=' + (g.mode === 'walking' ? 'w' : 'r') + '&hl=zh-TW&output=embed';
+const openUrl = g => dirUrl(g.pts.at(-1).place, g.pts[0].place, g.mode) +
+  (g.pts.length > 2 ? '&waypoints=' + g.pts.slice(1, -1).map(p => encodeURIComponent(p.place)).join('%7C') : '');
+
+let segs = [];
+function pickSeg(k) {
+  const g = segs[k];
+  if (!g) return;
+  $('#gmap').src = embedUrl(g);
+  $('#seg-open').href = openUrl(g);
+  $('#seg-path').textContent = g.pts.map(p => `${p.no}. ${p.place}`).join(' → ');
+  $('#segs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.k) === k));
+}
+
+/* A stop's segment: the walk it belongs to, else the ride that reaches it. */
+function segOf(no) {
+  const has = g => g.pts.some(p => p.no === no);
+  const w = segs.findIndex(g => g.mode === 'walking' && has(g));
+  return w >= 0 ? w : segs.findIndex(has);
+}
+
+/* Open on the segment of the stop running now (or next); otherwise the first. */
+function renderSegs(d, ls, now) {
+  segs = segments(d, ls);
+  $('#segs').innerHTML = segs.map((g, k) => `<button type="button" data-k="${k}">${segLabel(g)}</button>`).join('');
+  $('#segs').querySelectorAll('button').forEach(b => b.onclick = () => pickSeg(Number(b.dataset.k)));
+  const j = d.events.findIndex((e, j) => ls[j].no && now < `${d.date} ${e[1]}`);
+  pickSeg(Math.max(0, j < 0 ? 0 : segOf(ls[j].no)));
+}
+
+function show(i) {
+  const d = days[i], now = tokyoNow(), ls = legs(d);
+  const hasMap = segments(d, ls).length > 0, next = nextPlace(d, now);
+  renderTabs(i);
+  $('#day').innerHTML = `<h2>${esc(d.title)}</h2><p class="day-note">${esc(d.note)}</p>
+    ${next ? `<p class="go">${link(dirUrl(next, null, 'transit'), `🧭 從我現在位置 → ${esc(next)}`, 'map go-btn')}</p>` : ''}
+    ${hasMap ? `<section class="gbox" id="gbox">
+      <div class="segs" id="segs" role="group" aria-label="選擇路段"></div>
+      <iframe id="gmap" class="gmap" title="Google 地圖路線" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      <p class="seg-path" id="seg-path"></p>
+      <a class="map go-btn" id="seg-open" target="_blank" rel="noopener">在 Google Maps 開啟這段 ↗</a>
+      <p class="muted">🚶＝同一區走路的幾站（多站步行路線）　🚃＝搭車（大眾運輸）。數字是行程左邊的站號，點站號會切到所在路段。</p>
+    </section>` : ''}
+    <ol class="timeline">${d.events.map((e, j) => renderEvent(d, e, ls[j], now)).join('')}</ol>`;
+  if (hasMap) renderSegs(d, ls, now);
+  $('#day').querySelectorAll('button.stop').forEach(b => b.onclick = () => {
+    pickSeg(segOf(Number(b.dataset.stop)));
+    $('#gbox').scrollIntoView({behavior:'smooth', block:'start'});
   });
-  fit(big);
-}
-
-function scrollToStop(no) {
-  const li = $(`#day li[data-stop="${no}"]`);
-  if (!li) return;
-  li.scrollIntoView({behavior:'smooth', block:'center'});
-  li.classList.add('flash');
-  setTimeout(() => li.classList.remove('flash'), 1200);
-}
-
-function focusStop(no) {
-  const m = markers[no];
-  if (!map || !m) return;
-  $('#map').scrollIntoView({behavior:'smooth', block:'center'});
-  map.setView(m.getLatLng(), 16);
-  m.openPopup();
+  history.replaceState(null, '', '#day-' + (i + 1));
+  $('#day').querySelector('.now')?.scrollIntoView({block:'center'});
 }
 
 function renderChecklist() {
