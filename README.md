@@ -23,9 +23,14 @@
 - 🗺️ 當日地圖是嵌入的 Google 地圖，依行程自動分段：🚶 同一區走路的幾站畫成多站步行路線、🚃 跨區搭車畫成大眾運輸路線；點段落切換、點行程編號跳到所在段落，每段都能「在 Google Maps 開啟」
 - ✅ 行前清單（只存在本機瀏覽器）
 
-## 🤖 Claude skill
+## 🤖 AI skill（Claude／Codex）
 
-做法整理成 Claude skill：[`.claude/skills/travelplan/SKILL.md`](.claude/skills/travelplan/SKILL.md)。在這個 repo 裡用 Claude Code 時會自動載入；要在 claude.ai 使用，把這個資料夾打包成 zip 上傳到 Skills。
+做法整理成 skill `travelplan`，兩份內容相同：
+
+- Claude Code：[`.claude/skills/travelplan/SKILL.md`](.claude/skills/travelplan/SKILL.md)
+- Codex：[`.agents/skills/travelplan/SKILL.md`](.agents/skills/travelplan/SKILL.md)
+
+在這個 repo 裡開 Claude Code 或 Codex 會自動載入。改內容時兩份要一起改（`diff` 應該沒有輸出）。
 
 ## 🚀 更新方式
 

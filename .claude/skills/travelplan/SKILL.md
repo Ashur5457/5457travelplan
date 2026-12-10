@@ -12,6 +12,8 @@ https://ashur5457.github.io/5457travelplan/
 
 ## 開始前
 
+> 這份 skill 同時給 Claude 與 Codex 用。文中的 `add_repo`、`resize_window`、`javascript_tool` 是 Claude 的工具名稱；用 Codex 或其他代理時，改用自己的 git 與瀏覽器工具做同樣的事（clone/push 這個 repo、用手機寬度 375×812 開網頁檢查）。
+
 1. 依使用者的寫程式流程：先用一句話重述目標與邊界，給實作建議，**等使用者確認再動手**。
 2. 取得 repo：用 `add_repo`（owner `Ashur5457`、repo `5457travelplan`、access `push`），照它回傳的指示 clone。沒有 add_repo 就推不上去（git proxy 會擋）。
 3. 行程內容需要查證（營業時間、票價、班次、紅葉/花況）時先上網查，來源放進頁面的「資料來源」卡。
