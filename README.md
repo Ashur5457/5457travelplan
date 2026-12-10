@@ -23,6 +23,10 @@
 - 🗺️ 當日地圖是嵌入的 Google 地圖，依行程自動分段：🚶 同一區走路的幾站畫成多站步行路線、🚃 跨區搭車畫成大眾運輸路線；點段落切換、點行程編號跳到所在段落，每段都能「在 Google Maps 開啟」
 - ✅ 行前清單（只存在本機瀏覽器）
 
+## 🤖 Claude skill
+
+做法整理成 Claude skill：[`.claude/skills/travelplan/SKILL.md`](.claude/skills/travelplan/SKILL.md)。在這個 repo 裡用 Claude Code 時會自動載入；要在 claude.ai 使用，把這個資料夾打包成 zip 上傳到 Skills。
+
 ## 🚀 更新方式
 
 行程資料都在各資料夾的 `app.js` 最上方 `days` 陣列，地點座標在 `places`（用來判斷走路或搭車、切分地圖段落；沒填座標的地點照樣有導航按鈕，只是不進地圖）；新增旅行就建一個新資料夾，再到根目錄 `index.html` 加入入口。
